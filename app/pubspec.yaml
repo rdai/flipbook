@@ -1,0 +1,35 @@
+name: flipbook
+description: "Multilingual flipbook app for sharing gospel stories."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.0
+  audioplayers: ^6.0.0
+  shared_preferences: ^2.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/stories/story_1/
+    - assets/stories/story_2/
+    - assets/stories/story_3/
+    - assets/stories/story_4/
+    - assets/stories/story_5/
+    - assets/stories/story_6/
+    - assets/stories/story_7/
+    - assets/stories/story_8/
+    - assets/stories/story_9/
+    - assets/stories/story_10/
+    - assets/stories/story_11/
+    - assets/stories/story_12/
