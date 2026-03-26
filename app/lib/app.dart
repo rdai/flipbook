@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 import 'screens/viewer_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/debug_screen.dart';
 
 class _MouseAndTouchScrollBehavior extends MaterialScrollBehavior {
   @override
@@ -32,6 +33,7 @@ class FlipbookApp extends StatelessWidget {
       routes: {
         '/': (_) => const HomeScreen(),
         '/settings': (_) => const SettingsScreen(),
+        '/debug': (_) => const DebugScreen(),
       },
       onGenerateRoute: (settings) {
         if (settings.name == '/viewer') {

@@ -4,10 +4,15 @@ import 'package:provider/provider.dart';
 import 'app.dart';
 import 'providers/language_provider.dart';
 import 'providers/story_provider.dart';
+import 'services/analytics_service.dart';
 
 void main() async {
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
+
+  await AnalyticsService().init();
+
+  AnalyticsService().track('app_opened');
 
   final langProvider = LanguageProvider();
   await langProvider.load();

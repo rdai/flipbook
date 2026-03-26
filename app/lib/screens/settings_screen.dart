@@ -41,6 +41,14 @@ class SettingsScreen extends StatelessWidget {
             value: langProvider.showSubtitles,
             onChanged: langProvider.setShowSubtitles,
           ),
+          const Divider(height: 32),
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: const Text('Analytics Debug'),
+            subtitle: const Text('View geo and event tracking status'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.pushNamed(context, '/debug'),
+          ),
         ],
       ),
     );

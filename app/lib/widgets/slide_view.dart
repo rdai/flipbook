@@ -2,14 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/slide.dart';
 import '../providers/language_provider.dart';
+import '../services/analytics_service.dart';
 import 'audio_player_widget.dart';
 
 class SlideView extends StatelessWidget {
   final Slide slide;
   final String lang;
   final ValueNotifier<int>? stopSignal;
+  final String? storyId;
+  final int? slideIndex;
 
-  const SlideView({super.key, required this.slide, required this.lang, this.stopSignal});
+  const SlideView({
+    super.key,
+    required this.slide,
+    required this.lang,
+    this.stopSignal,
+    this.storyId,
+    this.slideIndex,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +59,19 @@ class SlideView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (audioPath != null)
-                  AudioPlayerWidget(assetPath: audioPath, autoPlay: autoPlay, stopSignal: stopSignal),
+                  AudioPlayerWidget(
+                    assetPath: audioPath,
+                    autoPlay: autoPlay,
+                    stopSignal: stopSignal,
+                    onPlay: storyId != null
+                        ? () => AnalyticsService().track(
+                              'audio_played',
+                              storyId: storyId,
+                              slideIndex: slideIndex,
+                              lang: lang,
+                            )
+                        : null,
+                  ),
                 if (showSubtitles && subtitle.isNotEmpty)
                   Text(
                     subtitle,

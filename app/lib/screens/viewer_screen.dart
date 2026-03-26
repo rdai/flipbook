@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/story.dart';
 import '../providers/language_provider.dart';
 import '../providers/story_provider.dart';
+import '../services/analytics_service.dart';
 import '../utils/share.dart';
 import '../widgets/slide_view.dart';
 
@@ -15,14 +17,40 @@ class ViewerScreen extends StatefulWidget {
 class _ViewerScreenState extends State<ViewerScreen> {
   late PageController _pageController;
   int _currentPage = 0;
-  // Each slide's player is managed inside AudioPlayerWidget, but we need a
-  // global stop signal on page change. We use a ValueNotifier as a simple bus.
   final _stopSignal = ValueNotifier<int>(0);
+  String? _storyId;
+  Story? _story;
+  bool _hasLoggedOpen = false;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Set once — ModalRoute arguments are available here but not in initState
+    if (_storyId == null) {
+      _storyId = ModalRoute.of(context)?.settings.arguments as String?;
+    }
+    // Log story_opened for deep links (home navigation logs it before pushing)
+    if (_storyId != null && !_hasLoggedOpen) {
+      final routeName = ModalRoute.of(context)?.settings.name ?? '';
+      if (routeName != '/viewer') {
+        // Deep link: e.g. /story_1
+        _hasLoggedOpen = true;
+        AnalyticsService().track(
+          'story_opened',
+          storyId: _storyId,
+          lang: context.read<LanguageProvider>().lang,
+          extra: {'source': 'deep_link'},
+        );
+      } else {
+        _hasLoggedOpen = true; // home already logged it
+      }
+    }
   }
 
   @override
@@ -34,8 +62,18 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   void _onPageChanged(int page) {
     setState(() => _currentPage = page);
-    // Stop any playing audio by incrementing the signal
     _stopSignal.value++;
+
+    // Track story_completed when reaching the last slide
+    final story = _story;
+    if (story != null && page == story.slides.length - 1) {
+      AnalyticsService().track(
+        'story_completed',
+        storyId: story.id,
+        lang: context.read<LanguageProvider>().lang,
+        extra: {'slides_count': story.slides.length},
+      );
+    }
   }
 
   @override
@@ -43,6 +81,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     final storyId = ModalRoute.of(context)!.settings.arguments as String;
     final lang = context.watch<LanguageProvider>().lang;
     final story = context.read<StoryProvider>().findById(storyId);
+    _story = story; // keep ref for _onPageChanged
 
     if (story == null) {
       return Scaffold(
@@ -64,6 +103,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 slide: story.slides[i],
                 lang: lang,
                 stopSignal: _stopSignal,
+                storyId: story.id,
+                slideIndex: i,
               ),
             ),
             // Top gradient for bar visibility
@@ -104,7 +145,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                   const SizedBox(width: 8),
                   IconButton(
                     icon: const Icon(Icons.share, color: Colors.white, size: 20),
-                    onPressed: () => shareStory(context, story.id),
+                    onPressed: () => shareStory(context, story.id, lang: lang),
                   ),
                 ],
               ),
@@ -138,4 +179,3 @@ class _ViewerScreenState extends State<ViewerScreen> {
     );
   }
 }
-

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/analytics_service.dart';
 
 const _kLangKey = 'selected_language';
 const _kAutoPlayKey = 'auto_play_audio';
@@ -36,6 +37,7 @@ class LanguageProvider extends ChangeNotifier {
     if (!supportedLanguages.containsKey(lang)) return;
     _lang = lang;
     notifyListeners();
+    AnalyticsService().setLang(lang);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kLangKey, lang);
   }
@@ -58,6 +60,7 @@ class LanguageProvider extends ChangeNotifier {
     _lang = lang;
     _hasSeenOnboarding = true;
     notifyListeners();
+    AnalyticsService().setLang(lang);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kLangKey, lang);
     await prefs.setBool(_kOnboardingKey, true);

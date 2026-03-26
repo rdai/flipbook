@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/language_provider.dart';
 import '../providers/story_provider.dart';
 import '../widgets/story_card.dart';
+import '../services/analytics_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -102,11 +103,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     return StoryCard(
                       story: story,
                       lang: lang,
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        '/viewer',
-                        arguments: story.id,
-                      ),
+                      onTap: () {
+                        AnalyticsService().track(
+                          'story_opened',
+                          storyId: story.id,
+                          lang: lang,
+                          extra: {'source': 'home'},
+                        );
+                        Navigator.pushNamed(
+                          context,
+                          '/viewer',
+                          arguments: story.id,
+                        );
+                      },
                     );
                   },
                 ),

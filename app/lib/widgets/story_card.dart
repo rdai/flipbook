@@ -48,7 +48,7 @@ class StoryCard extends StatelessWidget {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      onPressed: () => shareStory(context, story.id),
+                      onPressed: () => shareStory(context, story.id, lang: lang),
                     ),
                   ),
                 ],

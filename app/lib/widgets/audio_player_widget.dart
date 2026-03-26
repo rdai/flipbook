@@ -5,12 +5,14 @@ class AudioPlayerWidget extends StatefulWidget {
   final String assetPath;
   final bool autoPlay;
   final ValueNotifier<int>? stopSignal;
+  final VoidCallback? onPlay;
 
   const AudioPlayerWidget({
     super.key,
     required this.assetPath,
     this.autoPlay = false,
     this.stopSignal,
+    this.onPlay,
   });
 
   @override
@@ -20,6 +22,7 @@ class AudioPlayerWidget extends StatefulWidget {
 class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
   final _player = AudioPlayer();
   PlayerState _state = PlayerState.stopped;
+  bool _hasTrackedPlay = false;
 
   @override
   void initState() {
@@ -39,6 +42,7 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
   void didUpdateWidget(AudioPlayerWidget old) {
     super.didUpdateWidget(old);
     if (old.assetPath != widget.assetPath) {
+      _hasTrackedPlay = false;
       _player.stop();
       if (widget.autoPlay) _play();
     }
@@ -52,6 +56,10 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
   }
 
   Future<void> _play() async {
+    if (!_hasTrackedPlay) {
+      _hasTrackedPlay = true;
+      widget.onPlay?.call();
+    }
     await _player.play(AssetSource(
       widget.assetPath.replaceFirst('assets/', ''),
     ));
