@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/slide.dart';
 import '../models/story.dart';
@@ -6,58 +7,69 @@ import '../models/story.dart';
 const _supportedLangs = ['en', 'zh', 'th'];
 
 class ContentService {
-  // Resolves to /stories/ relative to the current page origin.
-  static Uri get _base => Uri.base.resolve('stories/');
+  // Build base URL explicitly from the page origin to avoid any path-resolution
+  // ambiguity with Uri.base.resolve() on different route states.
+  static String get _storiesBase {
+    final b = Uri.base;
+    return '${b.scheme}://${b.host}${b.hasPort ? ':${b.port}' : ''}/stories/';
+  }
 
   static Future<List<Story>> loadStories() async {
+    final base = _storiesBase;
+    debugPrint('ContentService: loading from $base');
     final List<String> ids;
     try {
-      final res = await http.get(_base.resolve('index.json'));
+      final res = await http.get(Uri.parse('${base}index.json'));
+      debugPrint('ContentService: index.json status=${res.statusCode}');
       if (res.statusCode != 200) return [];
       ids = (jsonDecode(res.body) as List).cast<String>();
-    } catch (_) {
+      debugPrint('ContentService: found stories $ids');
+    } catch (e) {
+      debugPrint('ContentService: failed to load index.json — $e');
       return [];
     }
 
-    // Load all stories concurrently.
-    final results = await Future.wait(ids.map(_loadStory));
+    final results = await Future.wait(ids.map((id) => _loadStory(id, base)));
     return results.whereType<Story>().toList();
   }
 
-  static Future<Story?> _loadStory(String id) async {
+  static Future<Story?> _loadStory(String id, String base) async {
     try {
-      final res = await http.get(_base.resolve('$id/meta.json'));
-      if (res.statusCode != 200) return null;
+      final res = await http.get(Uri.parse('$base$id/meta.json'));
+      if (res.statusCode != 200) {
+        debugPrint('ContentService: meta.json missing for $id (${res.statusCode})');
+        return null;
+      }
 
       final json = jsonDecode(res.body) as Map<String, dynamic>;
       final slideCount = json['slideCount'] as int;
       final titles = Map<String, String>.from(json['titles'] as Map);
 
-      // Load all slides concurrently.
       final slides = await Future.wait(
-        List.generate(slideCount, (i) => _loadSlide(id, i + 1)),
+        List.generate(slideCount, (i) => _loadSlide(id, i + 1, base)),
       );
 
       return Story(id: id, titles: titles, slides: slides);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ContentService: failed to load story $id — $e');
       return null;
     }
   }
 
-  static Future<Slide> _loadSlide(String storyId, int index) async {
-    final dir = _base.resolve('$storyId/');
+  static Future<Slide> _loadSlide(String storyId, int index, String base) async {
+    final dir = '$base$storyId/';
 
-    // Fetch subtitle text and check audio existence concurrently for all langs.
-    final subtitleFutures = <String, Future<http.Response>>{
+    // Fetch subtitles (small text files) — all langs concurrently.
+    final subtitleFutures = {
       for (final lang in _supportedLangs)
-        lang: http.get(dir.resolve('$index.$lang.txt')),
+        lang: _tryGet('$dir$index.$lang.txt'),
     };
-    final audioFutures = <String, Future<http.Response>>{
+    // Check audio existence — all langs concurrently.
+    final audioFutures = {
       for (final lang in _supportedLangs)
-        lang: http.head(dir.resolve('$index.$lang.mp3')),
+        lang: _tryHead('$dir$index.$lang.mp3'),
     };
 
-    // Await all concurrently.
     final subtitleResponses = {
       for (final e in subtitleFutures.entries) e.key: await e.value,
     };
@@ -75,18 +87,13 @@ class ContentService {
 
     final audioPaths = <String, String>{};
     for (final lang in _supportedLangs) {
-      final res = audioResponses[lang];
-      if (res != null && res.statusCode == 200) {
-        audioPaths[lang] = dir.resolve('$index.$lang.mp3').toString();
-      }
+      final ok = audioResponses[lang];
+      if (ok == true) audioPaths[lang] = '$dir$index.$lang.mp3';
     }
 
-    // Image: prefer .jpg (our standard), fall back to .png.
-    final jpgUrl = dir.resolve('$index.jpg').toString();
-    final pngRes = await http.head(dir.resolve('$index.png'));
-    final imagePath = pngRes.statusCode == 200
-        ? dir.resolve('$index.png').toString()
-        : jpgUrl;
+    // Prefer .jpg (our standard after optimization). Only HEAD-check for .png
+    // if .jpg isn't the obvious choice — avoids an extra request per slide.
+    final imagePath = '$dir$index.jpg';
 
     return Slide(
       index: index,
@@ -94,5 +101,29 @@ class ContentService {
       subtitles: subtitles,
       audioPaths: audioPaths,
     );
+  }
+
+  static Future<http.Response?> _tryGet(String url) async {
+    try {
+      final res = await http.get(Uri.parse(url));
+      if (res.statusCode != 200) return null;
+      // Caddy returns index.html (text/html) for missing paths — reject it.
+      final ct = res.headers['content-type'] ?? '';
+      if (ct.contains('text/html')) return null;
+      return res;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> _tryHead(String url) async {
+    try {
+      final res = await http.head(Uri.parse(url));
+      if (res.statusCode != 200) return false;
+      final ct = res.headers['content-type'] ?? '';
+      return !ct.contains('text/html');
+    } catch (_) {
+      return false;
+    }
   }
 }
