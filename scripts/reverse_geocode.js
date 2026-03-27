@@ -11,7 +11,7 @@
  *   node reverse_geocode.js
  *
  * Cron (every 6 hours):
- *   0 */6 * * * cd /path/to/flipbook/scripts && \
+ *   0 0,6,12,18 * * * cd /path/to/flipbook/scripts && \
  *     SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node reverse_geocode.js >> geocode.log 2>&1
  */
 

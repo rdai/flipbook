@@ -13,6 +13,7 @@ void main() async {
   await AnalyticsService().init();
 
   AnalyticsService().track('app_opened');
+  AnalyticsService().flush();
 
   final langProvider = LanguageProvider();
   await langProvider.load();

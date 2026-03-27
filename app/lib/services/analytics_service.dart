@@ -90,6 +90,9 @@ class AnalyticsService {
     _geoRefreshTimer =
         Timer.periodic(const Duration(hours: 6), (_) => _refreshGeo());
 
+    // Flush any events left over from the previous session
+    if (_batch.isNotEmpty) flush();
+
     // Kick off a background geo fetch — don't await
     _refreshGeo();
   }

@@ -25,7 +25,7 @@ rsync -avz --delete \
   "$SSH_USER@$SSH_HOST:$REMOTE_DIR/"
 
 echo "Deploying scripts to $SSH_HOST:/home/$SSH_USER/flipbook-scripts ..."
-rsync -avz \
+rsync -avz --exclude='node_modules' \
   -e "ssh -i $SSH_KEY -o StrictHostKeyChecking=accept-new" \
   "$SCRIPT_DIR/scripts/" \
   "$SSH_USER@$SSH_HOST:/home/$SSH_USER/flipbook-scripts/"
