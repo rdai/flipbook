@@ -66,6 +66,11 @@
       loader.classList.add('hidden');
       setTimeout(function() { loader.remove(); }, 350);
     });
+
+    // Service worker for /stories/ — cache-first for offline support.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('stories_sw.js', { scope: '/stories/' });
+    }
   </script>
 
   <script src="flutter_bootstrap.js" async></script>

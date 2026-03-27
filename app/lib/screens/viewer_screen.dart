@@ -4,6 +4,7 @@ import '../models/story.dart';
 import '../providers/language_provider.dart';
 import '../providers/story_provider.dart';
 import '../services/analytics_service.dart';
+import '../services/cache_service.dart';
 import '../utils/share.dart';
 import '../widgets/slide_view.dart';
 
@@ -21,6 +22,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
   String? _storyId;
   Story? _story;
   bool _hasLoggedOpen = false;
+  bool _hasCached = false;
 
   @override
   void initState() {
@@ -50,6 +52,14 @@ class _ViewerScreenState extends State<ViewerScreen> {
       } else {
         _hasLoggedOpen = true; // home already logged it
       }
+    }
+
+    // Background-cache all assets for this story in the current language.
+    if (_storyId != null && !_hasCached) {
+      _hasCached = true;
+      final story = context.read<StoryProvider>().findById(_storyId!);
+      final lang = context.read<LanguageProvider>().lang;
+      if (story != null) CacheService.cacheStory(story, lang);
     }
   }
 
