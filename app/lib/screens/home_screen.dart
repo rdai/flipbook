@@ -4,6 +4,7 @@ import '../providers/language_provider.dart';
 import '../providers/story_provider.dart';
 import '../widgets/story_card.dart';
 import '../services/analytics_service.dart';
+import '../services/cache_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,6 +14,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  // null = not started, 0..n = in progress, -1 = complete
+  int? _downloadDone;
+  int _downloadTotal = 0;
+  String? _downloadedLang;
+
+  bool get _isDownloading => _downloadDone != null && _downloadDone != -1;
+  bool get _isComplete => _downloadDone == -1;
+
   @override
   void initState() {
     super.initState();
@@ -29,7 +38,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void _showLanguageOnboarding(LanguageProvider langProvider) {
     String selected = 'en';
 
-    // English first, then rest alphabetical by English name
     final options = [
       ('en', 'English'),
       ('zh', 'Chinese (中文)'),
@@ -70,15 +78,63 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _downloadAll(List stories, String lang) async {
+    setState(() {
+      _downloadDone = 0;
+      _downloadTotal = stories.length;
+      _downloadedLang = lang;
+    });
+    await CacheService.cacheAll(
+      stories.cast(),
+      lang,
+      onProgress: (done, total) {
+        if (mounted) setState(() => _downloadDone = done);
+      },
+    );
+    if (mounted) setState(() => _downloadDone = -1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = context.watch<LanguageProvider>().lang;
     final storyProvider = context.watch<StoryProvider>();
 
+    // Reset if language changed since last download
+    if (_isComplete && _downloadedLang != lang) {
+      _downloadDone = null;
+      _downloadedLang = null;
+    }
+
+    Widget? downloadAction;
+    if (_isDownloading) {
+      downloadAction = Padding(
+        padding: const EdgeInsets.all(14),
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(
+            value: _downloadTotal > 0 ? _downloadDone! / _downloadTotal : null,
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
+        ),
+      );
+    } else if (!_isComplete) {
+      downloadAction = IconButton(
+        icon: const Icon(Icons.download_for_offline_outlined),
+        tooltip: 'Download all for offline',
+        onPressed: storyProvider.stories.isEmpty
+            ? null
+            : () => _downloadAll(storyProvider.stories, lang),
+      );
+    }
+    // _isComplete → button hidden
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Flipbook'),
         actions: [
+          if (downloadAction != null) downloadAction,
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () => Navigator.pushNamed(context, '/settings'),
