@@ -30,15 +30,4 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
   assets:
-    - assets/stories/story_1/
-    - assets/stories/story_2/
-    - assets/stories/story_3/
-    - assets/stories/story_4/
-    - assets/stories/story_5/
-    - assets/stories/story_6/
-    - assets/stories/story_7/
-    - assets/stories/story_8/
-    - assets/stories/story_9/
-    - assets/stories/story_10/
-    - assets/stories/story_11/
-    - assets/stories/story_12/
+    - assets/icon.png

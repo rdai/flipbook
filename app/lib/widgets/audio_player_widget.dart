@@ -60,9 +60,7 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
       _hasTrackedPlay = true;
       widget.onPlay?.call();
     }
-    await _player.play(AssetSource(
-      widget.assetPath.replaceFirst('assets/', ''),
-    ));
+    await _player.play(UrlSource(widget.assetPath));
   }
 
   Future<void> _toggle() async {

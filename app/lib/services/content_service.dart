@@ -1,50 +1,42 @@
 import 'dart:convert';
-import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import '../models/slide.dart';
 import '../models/story.dart';
 
 const _supportedLangs = ['en', 'zh', 'th'];
 
 class ContentService {
+  // Resolves to /stories/ relative to the current page origin.
+  static Uri get _base => Uri.base.resolve('stories/');
+
   static Future<List<Story>> loadStories() async {
-    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    final allKeys = manifest.listAssets();
-
-    // Discover story IDs from meta.json entries
-    final metaKeys = allKeys.where((k) => k.endsWith('/meta.json'));
-    final storyIds = metaKeys.map((k) {
-      // assets/stories/story_1/meta.json -> story_1
-      final parts = k.split('/');
-      return parts[parts.length - 2];
-    }).toList()
-      ..sort((a, b) {
-        final numA = int.tryParse(a.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-        final numB = int.tryParse(b.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-        return numA.compareTo(numB);
-      });
-
-    final stories = <Story>[];
-    for (final id in storyIds) {
-      final story = await _loadStory(id, allKeys);
-      if (story != null) stories.add(story);
+    final List<String> ids;
+    try {
+      final res = await http.get(_base.resolve('index.json'));
+      if (res.statusCode != 200) return [];
+      ids = (jsonDecode(res.body) as List).cast<String>();
+    } catch (_) {
+      return [];
     }
-    return stories;
+
+    // Load all stories concurrently.
+    final results = await Future.wait(ids.map(_loadStory));
+    return results.whereType<Story>().toList();
   }
 
-  static Future<Story?> _loadStory(
-      String id, Iterable<String> allKeys) async {
-    final metaPath = 'assets/stories/$id/meta.json';
+  static Future<Story?> _loadStory(String id) async {
     try {
-      final raw = await rootBundle.loadString(metaPath);
-      final json = jsonDecode(raw) as Map<String, dynamic>;
+      final res = await http.get(_base.resolve('$id/meta.json'));
+      if (res.statusCode != 200) return null;
+
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
       final slideCount = json['slideCount'] as int;
       final titles = Map<String, String>.from(json['titles'] as Map);
 
-      final slides = <Slide>[];
-      for (var i = 1; i <= slideCount; i++) {
-        final slide = await _loadSlide(id, i, allKeys);
-        slides.add(slide);
-      }
+      // Load all slides concurrently.
+      final slides = await Future.wait(
+        List.generate(slideCount, (i) => _loadSlide(id, i + 1)),
+      );
 
       return Story(id: id, titles: titles, slides: slides);
     } catch (_) {
@@ -52,40 +44,53 @@ class ContentService {
     }
   }
 
-  static Future<Slide> _loadSlide(
-      String storyId, int index, Iterable<String> allKeys) async {
-    final base = 'assets/stories/$storyId';
+  static Future<Slide> _loadSlide(String storyId, int index) async {
+    final dir = _base.resolve('$storyId/');
 
-    String? imagePath;
-    for (final ext in ['png', 'jpg']) {
-      final path = '$base/$index.$ext';
-      if (allKeys.contains(path)) {
-        imagePath = path;
-        break;
-      }
-    }
+    // Fetch subtitle text and check audio existence concurrently for all langs.
+    final subtitleFutures = <String, Future<http.Response>>{
+      for (final lang in _supportedLangs)
+        lang: http.get(dir.resolve('$index.$lang.txt')),
+    };
+    final audioFutures = <String, Future<http.Response>>{
+      for (final lang in _supportedLangs)
+        lang: http.head(dir.resolve('$index.$lang.mp3')),
+    };
+
+    // Await all concurrently.
+    final subtitleResponses = {
+      for (final e in subtitleFutures.entries) e.key: await e.value,
+    };
+    final audioResponses = {
+      for (final e in audioFutures.entries) e.key: await e.value,
+    };
 
     final subtitles = <String, String>{};
     for (final lang in _supportedLangs) {
-      final path = '$base/$index.$lang.txt';
-      if (allKeys.contains(path)) {
-        try {
-          subtitles[lang] = (await rootBundle.loadString(path)).trim();
-        } catch (_) {}
+      final res = subtitleResponses[lang];
+      if (res != null && res.statusCode == 200) {
+        subtitles[lang] = res.body.trim();
       }
     }
 
     final audioPaths = <String, String>{};
     for (final lang in _supportedLangs) {
-      final path = '$base/$index.$lang.mp3';
-      if (allKeys.contains(path)) {
-        audioPaths[lang] = path;
+      final res = audioResponses[lang];
+      if (res != null && res.statusCode == 200) {
+        audioPaths[lang] = dir.resolve('$index.$lang.mp3').toString();
       }
     }
 
+    // Image: prefer .jpg (our standard), fall back to .png.
+    final jpgUrl = dir.resolve('$index.jpg').toString();
+    final pngRes = await http.head(dir.resolve('$index.png'));
+    final imagePath = pngRes.statusCode == 200
+        ? dir.resolve('$index.png').toString()
+        : jpgUrl;
+
     return Slide(
       index: index,
-      imagePath: imagePath ?? '$base/$index.png',
+      imagePath: imagePath,
       subtitles: subtitles,
       audioPaths: audioPaths,
     );

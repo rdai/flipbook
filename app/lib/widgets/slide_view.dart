@@ -51,7 +51,7 @@ class SlideView extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
+        Image.network(
           slide.imagePath,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(
@@ -140,7 +140,7 @@ class _SplitLayout extends StatelessWidget {
         Expanded(
           flex: 3,
           child: ClipRect(
-            child: Image.asset(
+            child: Image.network(
               slide.imagePath,
               fit: BoxFit.cover,
               width: double.infinity,

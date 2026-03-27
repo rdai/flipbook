@@ -29,7 +29,7 @@ class StoryCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
+                  Image.network(
                     story.coverImagePath,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
