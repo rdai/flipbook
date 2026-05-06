@@ -21,7 +21,7 @@ fi
 
 echo "Building..."
 cd "$SCRIPT_DIR/app"
-../flutter/bin/flutter build web
+flutter build web
 
 echo "Deploying web build to $SSH_HOST:$REMOTE_WEB ..."
 rsync -avz --delete \
