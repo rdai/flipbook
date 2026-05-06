@@ -8,17 +8,17 @@ import 'audio_player_widget.dart';
 class SlideView extends StatelessWidget {
   final Slide slide;
   final String lang;
-  final ValueNotifier<int>? stopSignal;
+  final ValueNotifier<int> currentPageSignal;
+  final int slideIndex;
   final String? storyId;
-  final int? slideIndex;
 
   const SlideView({
     super.key,
     required this.slide,
     required this.lang,
-    this.stopSignal,
+    required this.currentPageSignal,
+    required this.slideIndex,
     this.storyId,
-    this.slideIndex,
   });
 
   @override
@@ -33,7 +33,8 @@ class SlideView extends StatelessWidget {
       audio = AudioPlayerWidget(
         assetPath: audioPath,
         autoPlay: autoPlay,
-        stopSignal: stopSignal,
+        currentPageSignal: currentPageSignal,
+        slideIndex: slideIndex,
         onPlay: storyId != null
             ? () => AnalyticsService().track(
                   'audio_played',
@@ -47,7 +48,7 @@ class SlideView extends StatelessWidget {
 
     final image = Image.network(
       slide.imagePath,
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       width: double.infinity,
       errorBuilder: (_, __, ___) => Container(
         color: Colors.black,

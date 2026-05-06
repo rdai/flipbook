@@ -41,21 +41,25 @@ A multilingual flipbook app for sharing Christian gospel stories. Users swipe th
 ```
 stories/
   story_1/
-    meta.json          # title (per language), slide count
-    slides/
-      1/
-        image.jpg
-        subtitle.en.txt
-        subtitle.zh.txt
-        subtitle.th.txt
-        audio.en.mp3
-        audio.zh.mp3
-        audio.th.mp3
-      2/
-        ...
+    meta.json     # title (per language), slide count
+    1.jpg         # slide images, one per slide
+    2.jpg
+    ...
+    en/           # one subfolder per language code
+      1.txt       # subtitle for slide 1
+      1.mp3       # audio for slide 1
+      2.txt
+      2.mp3
+      ...
+    zh/
+      1.txt
+      1.mp3
+      ...
   story_2/
     ...
 ```
+
+Language subfolders and files are optional — a story or slide with no content for a given language simply shows no subtitle and no audio for that language.
 
 ### meta.json example
 ```json
@@ -72,12 +76,32 @@ stories/
 
 ---
 
-## Supported Languages (Phase 1)
+## Supported Languages
 - English (en) — default/fallback
 - Chinese Simplified (zh)
 - Thai (th)
 
-More languages can be added without code changes — just add content files.
+Language codes are arbitrary strings — they don't have to be real BCP-47 codes. For example, `zh2` can represent an easier Chinese variant displayed as "中文（易读）" in the UI.
+
+### Adding a language or variant
+
+Two files need to change:
+
+1. **`app/lib/providers/language_provider.dart`** — add an entry to `supportedLanguages`:
+   ```dart
+   const supportedLanguages = {
+     'en': 'English',
+     'zh': '中文',
+     'zh2': '中文（易读）',   // ← new entry; key = folder name, value = display label
+   };
+   ```
+
+2. **`app/lib/services/content_service.dart`** — add the code to `_supportedLangs`:
+   ```dart
+   const _supportedLangs = ['en', 'zh', 'zh2', 'th'];
+   ```
+
+Then add content files under `app/assets/stories/story_N/zh2/`. Files are optional per slide — missing ones are silently skipped.
 
 ---
 

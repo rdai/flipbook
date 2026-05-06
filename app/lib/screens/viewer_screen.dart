@@ -18,7 +18,7 @@ class ViewerScreen extends StatefulWidget {
 class _ViewerScreenState extends State<ViewerScreen> {
   late PageController _pageController;
   int _currentPage = 0;
-  final _stopSignal = ValueNotifier<int>(0);
+  final _currentPageSignal = ValueNotifier<int>(-1);
   String? _storyId;
   Story? _story;
   bool _hasLoggedOpen = false;
@@ -28,6 +28,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
   void initState() {
     super.initState();
     _pageController = PageController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _currentPageSignal.value = 0;
+    });
   }
 
   @override
@@ -66,13 +69,13 @@ class _ViewerScreenState extends State<ViewerScreen> {
   @override
   void dispose() {
     _pageController.dispose();
-    _stopSignal.dispose();
+    _currentPageSignal.dispose();
     super.dispose();
   }
 
   void _onPageChanged(int page) {
     setState(() => _currentPage = page);
-    _stopSignal.value++;
+    _currentPageSignal.value = page;
 
     // Track story_completed when reaching the last slide
     final story = _story;
@@ -115,7 +118,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               itemBuilder: (context, i) => SlideView(
                 slide: story.slides[i],
                 lang: lang,
-                stopSignal: _stopSignal,
+                currentPageSignal: _currentPageSignal,
                 storyId: story.id,
                 slideIndex: i,
               ),

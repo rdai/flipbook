@@ -4,14 +4,16 @@ import 'package:audioplayers/audioplayers.dart';
 class AudioPlayerWidget extends StatefulWidget {
   final String assetPath;
   final bool autoPlay;
-  final ValueNotifier<int>? stopSignal;
+  final ValueNotifier<int> currentPageSignal;
+  final int slideIndex;
   final VoidCallback? onPlay;
 
   const AudioPlayerWidget({
     super.key,
     required this.assetPath,
+    required this.currentPageSignal,
+    required this.slideIndex,
     this.autoPlay = false,
-    this.stopSignal,
     this.onPlay,
   });
 
@@ -30,27 +32,30 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
     _player.onPlayerStateChanged.listen((s) {
       if (mounted) setState(() => _state = s);
     });
-    widget.stopSignal?.addListener(_onStopSignal);
-    if (widget.autoPlay) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _play());
-    }
+    widget.currentPageSignal.addListener(_onCurrentPageChanged);
   }
 
-  void _onStopSignal() => _player.stop();
+  void _onCurrentPageChanged() {
+    if (!mounted) return;
+    if (widget.currentPageSignal.value == widget.slideIndex) {
+      if (widget.autoPlay) _play();
+    } else {
+      _player.stop();
+    }
+  }
 
   @override
   void didUpdateWidget(AudioPlayerWidget old) {
     super.didUpdateWidget(old);
-    if (old.assetPath != widget.assetPath) {
-      _hasTrackedPlay = false;
-      _player.stop();
-      if (widget.autoPlay) _play();
+    if (old.currentPageSignal != widget.currentPageSignal) {
+      old.currentPageSignal.removeListener(_onCurrentPageChanged);
+      widget.currentPageSignal.addListener(_onCurrentPageChanged);
     }
   }
 
   @override
   void dispose() {
-    widget.stopSignal?.removeListener(_onStopSignal);
+    widget.currentPageSignal.removeListener(_onCurrentPageChanged);
     _player.dispose();
     super.dispose();
   }

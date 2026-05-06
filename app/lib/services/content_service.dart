@@ -7,9 +7,14 @@ import '../models/story.dart';
 const _supportedLangs = ['en', 'zh', 'th'];
 
 class ContentService {
-  // Build base URL explicitly from the page origin to avoid any path-resolution
-  // ambiguity with Uri.base.resolve() on different route states.
+  // Allow overriding the stories base URL via --dart-define=STORIES_BASE=...
+  // This is needed for `flutter run` dev mode, which can't serve /stories/.
+  // Production and serve.py builds leave this empty and use the page origin.
+  static const _storiesBaseOverride =
+      String.fromEnvironment('STORIES_BASE', defaultValue: '');
+
   static String get _storiesBase {
+    if (_storiesBaseOverride.isNotEmpty) return _storiesBaseOverride;
     final b = Uri.base;
     return '${b.scheme}://${b.host}${b.hasPort ? ':${b.port}' : ''}/stories/';
   }
@@ -62,12 +67,12 @@ class ContentService {
     // Fetch subtitles (small text files) — all langs concurrently.
     final subtitleFutures = {
       for (final lang in _supportedLangs)
-        lang: _tryGet('$dir$index.$lang.txt'),
+        lang: _tryGet('$dir$lang/$index.txt'),
     };
     // Check audio existence — all langs concurrently.
     final audioFutures = {
       for (final lang in _supportedLangs)
-        lang: _tryHead('$dir$index.$lang.mp3'),
+        lang: _tryHead('$dir$lang/$index.mp3'),
     };
 
     final subtitleResponses = {
@@ -81,14 +86,14 @@ class ContentService {
     for (final lang in _supportedLangs) {
       final res = subtitleResponses[lang];
       if (res != null && res.statusCode == 200) {
-        subtitles[lang] = res.body.trim();
+        subtitles[lang] = utf8.decode(res.bodyBytes).trim();
       }
     }
 
     final audioPaths = <String, String>{};
     for (final lang in _supportedLangs) {
       final ok = audioResponses[lang];
-      if (ok == true) audioPaths[lang] = '$dir$index.$lang.mp3';
+      if (ok == true) audioPaths[lang] = '$dir$lang/$index.mp3';
     }
 
     // Prefer .jpg (our standard after optimization). Only HEAD-check for .png

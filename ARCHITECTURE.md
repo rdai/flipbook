@@ -37,13 +37,14 @@ flipbook/
     stories/
       story_1/
         meta.json
-        slides/
-          1/
-            image.jpg
-            subtitle.en.txt
-            subtitle.zh.txt
-            audio.en.mp3
-            audio.zh.mp3
+        1.jpg          # slide images
+        2.jpg
+        en/            # one subfolder per language code
+          1.txt        # subtitle
+          1.mp3        # audio
+        zh/
+          1.txt
+          1.mp3
   pubspec.yaml
 ```
 
