@@ -54,9 +54,12 @@ async function reverseGeocode(lat, lon) {
     try {
       const url =
         `https://nominatim.openstreetmap.org/reverse` +
-        `?format=json&lat=${lat}&lon=${lon}&zoom=${zoom}&addressdetails=1`;
+        `?format=json&lat=${lat}&lon=${lon}&zoom=${zoom}&addressdetails=1&accept-language=en`;
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'flipbook-geocoder/1.0 (story.surehope.net)' },
+        headers: {
+          'User-Agent': 'flipbook-geocoder/1.0 (story.surehope.net)',
+          'Accept-Language': 'en',
+        },
       });
       if (!res.ok) continue;
       const data = await res.json();

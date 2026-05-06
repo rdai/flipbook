@@ -88,7 +88,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final storyId = ModalRoute.of(context)!.settings.arguments as String;
+    final storyId = ModalRoute.of(context)!.settings.arguments as String?;
+    if (storyId == null) {
+      return Scaffold(appBar: AppBar(), body: const Center(child: Text('Story not found.')));
+    }
     final lang = context.watch<LanguageProvider>().lang;
     final story = context.read<StoryProvider>().findById(storyId);
     _story = story; // keep ref for _onPageChanged

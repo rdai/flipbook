@@ -36,7 +36,7 @@ class FlipbookApp extends StatelessWidget {
         '/debug': (_) => const DebugScreen(),
       },
       onGenerateRoute: (settings) {
-        if (settings.name == '/viewer') {
+        if (settings.name == '/viewer' && settings.arguments is String) {
           return MaterialPageRoute(
             settings: settings,
             builder: (_) => const ViewerScreen(),
@@ -46,10 +46,12 @@ class FlipbookApp extends StatelessWidget {
         final uri = Uri.tryParse(settings.name ?? '');
         if (uri != null && uri.pathSegments.length == 1) {
           final storyId = uri.pathSegments[0];
-          return MaterialPageRoute(
-            settings: RouteSettings(name: settings.name, arguments: storyId),
-            builder: (_) => const ViewerScreen(),
-          );
+          if (storyId.startsWith('story_')) {
+            return MaterialPageRoute(
+              settings: RouteSettings(name: settings.name, arguments: storyId),
+              builder: (_) => const ViewerScreen(),
+            );
+          }
         }
         return null;
       },

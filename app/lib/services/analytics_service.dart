@@ -136,10 +136,12 @@ class AnalyticsService {
       try {
         final uri = Uri.parse(
           'https://nominatim.openstreetmap.org/reverse'
-          '?format=json&lat=$lat&lon=$lon&zoom=$zoom&addressdetails=1',
+          '?format=json&lat=$lat&lon=$lon&zoom=$zoom&addressdetails=1&accept-language=en',
         );
-        final res = await http.get(uri,
-            headers: {'User-Agent': 'flipbook-pwa/1.0 (story.surehope.net)'});
+        final res = await http.get(uri, headers: {
+          'User-Agent': 'flipbook-pwa/1.0 (story.surehope.net)',
+          'Accept-Language': 'en',
+        });
         if (res.statusCode == 200) {
           final data = jsonDecode(res.body) as Map<String, dynamic>;
           final addr = (data['address'] as Map<String, dynamic>?) ?? {};

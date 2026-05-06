@@ -5,9 +5,6 @@ import '../providers/language_provider.dart';
 import '../services/analytics_service.dart';
 import 'audio_player_widget.dart';
 
-// Subtitles longer than this switch from image overlay to split-screen layout.
-const _kOverlayMaxChars = 120;
-
 class SlideView extends StatelessWidget {
   final Slide slide;
   final String lang;
@@ -31,161 +28,54 @@ class SlideView extends StatelessWidget {
     final autoPlay = context.watch<LanguageProvider>().autoPlay;
     final showSubtitles = context.watch<LanguageProvider>().showSubtitles;
 
-    final hasLongSubtitle =
-        showSubtitles && subtitle.length > _kOverlayMaxChars;
-
-    if (hasLongSubtitle) {
-      return _SplitLayout(
-        slide: slide,
-        subtitle: subtitle,
-        audioPath: audioPath,
+    Widget? audio;
+    if (audioPath != null) {
+      audio = AudioPlayerWidget(
+        assetPath: audioPath,
         autoPlay: autoPlay,
         stopSignal: stopSignal,
-        storyId: storyId,
-        slideIndex: slideIndex,
-        lang: lang,
+        onPlay: storyId != null
+            ? () => AnalyticsService().track(
+                  'audio_played',
+                  storyId: storyId,
+                  slideIndex: slideIndex,
+                  lang: lang,
+                )
+            : null,
       );
     }
 
-    // Short subtitle or no subtitle — image fills screen with overlay.
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.network(
-          slide.imagePath,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(
-            color: Colors.black,
-            child: const Icon(Icons.image_not_supported,
-                size: 64, color: Colors.white54),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [Colors.black87, Colors.transparent],
-                stops: [0.0, 1.0],
-              ),
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 40, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (audioPath != null)
-                  AudioPlayerWidget(
-                    assetPath: audioPath,
-                    autoPlay: autoPlay,
-                    stopSignal: stopSignal,
-                    onPlay: storyId != null
-                        ? () => AnalyticsService().track(
-                              'audio_played',
-                              storyId: storyId,
-                              slideIndex: slideIndex,
-                              lang: lang,
-                            )
-                        : null,
-                  ),
-                if (showSubtitles && subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      height: 1.4,
-                      shadows: [Shadow(blurRadius: 4, color: Colors.black)],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    final image = Image.network(
+      slide.imagePath,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      errorBuilder: (_, __, ___) => Container(
+        color: Colors.black,
+        child: const Icon(Icons.image_not_supported,
+            size: 64, color: Colors.white54),
+      ),
     );
-  }
-}
 
-class _SplitLayout extends StatelessWidget {
-  final Slide slide;
-  final String subtitle;
-  final String? audioPath;
-  final bool autoPlay;
-  final ValueNotifier<int>? stopSignal;
-  final String? storyId;
-  final int? slideIndex;
-  final String lang;
-
-  const _SplitLayout({
-    required this.slide,
-    required this.subtitle,
-    required this.audioPath,
-    required this.autoPlay,
-    required this.stopSignal,
-    required this.storyId,
-    required this.slideIndex,
-    required this.lang,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Image — top 60%
-        Expanded(
-          flex: 3,
-          child: ClipRect(
-            child: Image.network(
-              slide.imagePath,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              errorBuilder: (_, __, ___) => Container(
-                color: Colors.black,
-                child: const Icon(Icons.image_not_supported,
-                    size: 64, color: Colors.white54),
-              ),
+    if (showSubtitles) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: ClipRect(child: image)),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: 56,
+              maxHeight: MediaQuery.of(context).size.height * 0.30,
             ),
-          ),
-        ),
-        // Text panel — bottom 40%
-        Expanded(
-          flex: 2,
-          child: Container(
-            color: Colors.black,
-            width: double.infinity,
-            child: Column(
-              children: [
-                if (audioPath != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                    child: AudioPlayerWidget(
-                      assetPath: audioPath!,
-                      autoPlay: autoPlay,
-                      stopSignal: stopSignal,
-                      onPlay: storyId != null
-                          ? () => AnalyticsService().track(
-                                'audio_played',
-                                storyId: storyId,
-                                slideIndex: slideIndex,
-                                lang: lang,
-                              )
-                          : null,
-                    ),
-                  ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      audioPath != null ? 4 : 16,
-                      20,
-                      24,
-                    ),
-                    child: Text(
+            child: Container(
+              color: Colors.black,
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                physics: const ClampingScrollPhysics(),
+                children: [
+                  if (audio != null) audio,
+                  if (subtitle.isNotEmpty)
+                    Text(
                       subtitle,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -194,12 +84,26 @@ class _SplitLayout extends StatelessWidget {
                         height: 1.5,
                       ),
                     ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
+        ],
+      );
+    }
+
+    // Subtitles off — full-screen image, audio overlaid at bottom
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        image,
+        if (audio != null)
+          Positioned(
+            bottom: 24,
+            left: 0,
+            right: 0,
+            child: Center(child: audio),
+          ),
       ],
     );
   }
